@@ -55,7 +55,7 @@ Ground the questions in what you found in the code ("auth lives in `src/auth/`; 
 
 **Always ask, in the first round, whether the change affects data.** Does it change what the pipeline or system produces: values, geometry, coverage, format or metadata? Give your recommended answer based on what you found in the code, but let the user decide, because only they know whether, say, a "small refactor" is expected to shift outputs. The answer decides the quality branch:
 
-- **Yes, it affects data.** Quality becomes part of the grilling. Settle which metrics show the output is right, which reference data they are measured against, what threshold is good enough, which small fixed test set (for example a few AOIs and dates covering the hard cases) every stage is checked on, and how results are compared with the current version. For Earth-observation or other geospatial data, read `references/eo-quality.md` for the checklist of what to cover. If no reference or baseline exists yet, recommend that the first stage measures the baseline before anything changes; without one, no later stage can show it made things better or kept them the same.
+- **Yes, it affects data.** Quality becomes part of the grilling. Settle which metrics show the output is right, which reference data they are measured against, what threshold is good enough, which small fixed test set (for example a few AOIs and dates covering the hard cases) every stage is checked on, and how results are compared with the current version. For Earth-observation or other geospatial data, use the "Earth-observation quality checklist" at the end of this file for what to cover. If no reference or baseline exists yet, recommend that the first stage measures the baseline before anything changes; without one, no later stage can show it made things better or kept them the same.
 - **No, outputs should stay the same** (a refactor, a dependency upgrade, a performance change). Ask one question only: how will we prove the outputs are unchanged? Usually by comparing against the current version on the test set.
 - **No data involved** (CI, tooling, docs, UI that doesn't touch data). Record "no data impact" as a decision and move on.
 
@@ -195,3 +195,28 @@ When the plan folder already exists, update it rather than starting over. Humans
 - Never delete a stage file. If a stage is no longer needed, set it to `cancelled` and add a one-line reason under Notes. Then update the `blocked-by` of every stage that lists it: `implement-change` treats a cancelled blocker as never done.
 - Give new stages the next free number and express ordering through `blocked-by` instead of renumbering, because other files and commits may already refer to the existing numbers.
 - Grill only on what changed (including whether the change now affects data differently), run the two reviewers again, and add the outcome to the review log.
+
+## Earth-observation quality checklist
+
+Use this while grilling when a change affects Earth-observation or geospatial data. Not every area applies to every change: pick the ones where the change could make the output wrong, and turn each into a question with a recommended answer. The aim is to leave the grilling with metrics, thresholds, reference data and a test set that the implementer can run without asking anyone.
+
+### Areas to cover
+
+| Area | What can go wrong | Typical checks |
+|------|-------------------|----------------|
+| Correctness against a reference | Classes, masks or retrieved values are wrong | Accuracy, F1, IoU against labelled samples; RMSE, bias or R² against in-situ or a trusted reference product |
+| Geometry | Output is shifted, resampled wrongly or clipped | CRS, resolution, extent and pixel-grid alignment match the spec; co-registration shift under a set number of pixels |
+| Values | Wrong units, scaling or nodata handling | Value ranges, dtype, scale/offset, units, consistent nodata value, no NaN where nodata is expected |
+| Completeness | Missing tiles, dates or areas | % coverage of the AOI, % nodata or cloud, no missing dates in the requested range |
+| Temporal consistency | Jumps between dates caused by processing, not reality | Time series on stable targets stay flat; no step change at sensor or processing-version boundaries |
+| Regression | Unintended change compared with the current version | Pixel-wise difference statistics against the current pipeline on the same inputs; expected changes only where intended |
+| Format and metadata | Downstream tools can't read the output | Valid COG or other target format, STAC or metadata fields present and correct, file naming convention |
+| Operations | The pipeline becomes too slow, expensive or flaky | Runtime, memory and cost per scene or tile; reruns are idempotent (no duplicates, same result) |
+
+### Questions that usually need settling
+
+- **Reference data.** What do we compare against: labelled samples, in-situ measurements, another product, or the current version? Does it exist and can the pipeline reach it? If not, getting it is a stage of its own.
+- **Thresholds.** What number counts as good enough? If nobody knows an absolute number, "no worse than the current version" is a valid threshold, but it needs a measured baseline first.
+- **Test set.** A small, fixed set of inputs that every stage runs on. Pick a few AOIs and dates that cover the hard cases (heavy cloud, coastline or water edge, orbit or tile boundary, seasonal extremes) and say where they are stored. Small enough to run in minutes, so it gets run.
+- **Baseline.** If the current output has never been measured, make "measure the baseline" the first stage. Without it no later stage can show that it improved things or kept them the same.
+- **Where the checks live.** Cheap invariants (CRS, dtype, ranges, nodata) go in unit or integration tests. Metrics on the test set go in a validation script or report that a stage can run. Say which, so "How to verify" in each stage can point at it.
