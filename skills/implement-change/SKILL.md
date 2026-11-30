@@ -65,7 +65,7 @@ If a check still fails after a real attempt, go to step 8. Never lower a thresho
 
 ### 6. Review
 
-Launch one reviewer subagent with a fresh context. Give it the repo root, the plan folder path, the stage file path, and how to see the work (`git diff HEAD` plus untracked files). Don't share your own opinion of the work, so its read stays independent. Tell it to report findings and not edit any files. Ask it to check:
+Launch one reviewer subagent with a fresh context, on the strongest model at high effort (in Claude Code: `model: opus`, `effort: high`), even when this session runs on a cheaper model: the build can be cheap because this review is strong. Give it the repo root, the plan folder path, the stage file path, and how to see the work (`git diff HEAD` plus untracked files). Don't share your own opinion of the work, so its read stays independent. Tell it to report findings and not edit any files. Ask it to check:
 
 - whether the diff meets each acceptance criterion and the overview decisions that apply to this stage;
 - whether the tests really prove the criteria, or would still pass with broken code;
