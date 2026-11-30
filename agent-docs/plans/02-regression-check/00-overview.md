@@ -1,6 +1,6 @@
 ---
 change: Regression check
-status: todo         # draft | todo | in-progress | done | cancelled
+status: in-progress         # draft | todo | in-progress | done | cancelled
 created: 2026-11-30
 ---
 

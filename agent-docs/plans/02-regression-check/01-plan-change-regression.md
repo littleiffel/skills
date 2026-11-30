@@ -1,5 +1,5 @@
 ---
-status: todo         # todo | in-progress | done | cancelled
+status: done         # todo | in-progress | done | cancelled
 blocked-by: []
 ---
 
@@ -41,15 +41,15 @@ plan-change settles a regression check for every plan that touches data and writ
 - **Re-running on an existing plan:** one sentence: a re-plan that touches data settles or updates the regression table (for example ignored fields after a non-deterministic "before"), and adds one to an older plan only if the user wants it.
 
 ## Acceptance criteria
-- [ ] Steps 1, 2 (both branches and the test-seam paragraph), 3 and 4, the overview and stage templates, the EO checklist's Regression row and the re-plan section contain the changes above.
-- [ ] Dry run A (unchanged). Toy repo: `geo/clip.py`; `clip_wrapper.py` with a `run(input_path, out_dir)` function apart from its `main()`; `stats_wrapper.py`, which doesn't import `geo`; `dags/daily.py`, which imports `geo.clip` directly; earlier `clip_wrapper.py` outputs in `runs/2026-11-20/`; no earlier DAG runs. The brief: refactor `geo/clip.py` without changing outputs. Run through step 3. Result:
-  - [ ] the overview says "no, outputs unchanged" and has a `**Regression check:**` line saying what "same" means, then a table listing `clip_wrapper.py` and `dags/daily.py`, each with expected change "none";
-  - [ ] `stats_wrapper.py` is on the `Not affected:` line with a reason;
-  - [ ] each row's test seam is a function (in `geo/clip.py`, or `clip_wrapper.run`), not a whole script, and the seams are also on the `**Test seams:**` line;
-  - [ ] the manual run for `clip_wrapper.py` is a runnable command whose compare-against names `runs/2026-11-20/`; the DAG row's compare-against is the "none: run … first" fallback.
-- [ ] Dry run B (affects data): same repo; the brief says the change makes `clip_wrapper.py` add a field `area_m2` to its JSON output. The `clip_wrapper.py` row's expected change names `area_m2`, and the overview also has metrics as before.
-- [ ] Dry run C (reviewers): the skeptic and engineer briefs, as step 4 now words them, run on a hand-written plan for dry run A's repo whose table leaves out `dags/daily.py` and whose `**Regression check:**` line leaves "same" empty. The engineer reports the missing DAG; the skeptic reports the empty "same".
-- [ ] The independence and description-length checks from the overview pass.
+- [x] Steps 1, 2 (both branches and the test-seam paragraph), 3 and 4, the overview and stage templates, the EO checklist's Regression row and the re-plan section contain the changes above.
+- [x] Dry run A (unchanged). Toy repo: `geo/clip.py`; `clip_wrapper.py` with a `run(input_path, out_dir)` function apart from its `main()`; `stats_wrapper.py`, which doesn't import `geo`; `dags/daily.py`, which imports `geo.clip` directly; earlier `clip_wrapper.py` outputs in `runs/2026-11-20/`; no earlier DAG runs. The brief: refactor `geo/clip.py` without changing outputs. Run through step 3. Result:
+  - [x] the overview says "no, outputs unchanged" and has a `**Regression check:**` line saying what "same" means, then a table listing `clip_wrapper.py` and `dags/daily.py`, each with expected change "none";
+  - [x] `stats_wrapper.py` is on the `Not affected:` line with a reason;
+  - [x] each row's test seam is a function (in `geo/clip.py`, or `clip_wrapper.run`), not a whole script, and the seams are also on the `**Test seams:**` line;
+  - [x] the manual run for `clip_wrapper.py` is a runnable command whose compare-against names `runs/2026-11-20/`; the DAG row's compare-against is the "none: run … first" fallback.
+- [x] Dry run B (affects data): same repo; the brief says the change makes `clip_wrapper.py` add a field `area_m2` to its JSON output. The `clip_wrapper.py` row's expected change names `area_m2`, and the overview also has metrics as before.
+- [x] Dry run C (reviewers): the skeptic and engineer briefs, as step 4 now words them, run on a hand-written plan for dry run A's repo whose table leaves out `dags/daily.py` and whose `**Regression check:**` line leaves "same" empty. The engineer reports the missing DAG; the skeptic reports the empty "same".
+- [x] The independence and description-length checks from the overview pass.
 
 ## How to verify
 - Dry runs A, B and C, following the overview's protocol. The briefs give the repo facts and the user's wishes, not the expected table. Inspect `agent-docs/plans/` in each throwaway repo afterwards.
@@ -61,3 +61,11 @@ plan-change settles a regression check for every plan that touches data and writ
 - Keep the description as it is if possible (990 characters).
 - The EO checklist is inline at the end of `skills/plan-change/SKILL.md`; there is no `references/` folder any more.
 - In the skill text, call `*_wrapper.py` files entry points, not wrappers (GLOSSARY.md avoids "wrapper").
+
+## Result
+Verified 2026-11-30.
+- Dry run A (unchanged): overview has "no, outputs unchanged", a `**Regression check:**` line (parsed JSON, types kept, trailing newline ignored), a table with `clip_wrapper.py` and `dags/daily.py` (both "none"), `stats_wrapper.py` under `Not affected:` with a reason, seams `clip_wrapper.run()` and `dags.daily.daily()` also on the `**Test seams:**` line, a runnable manual command compared against `runs/2026-11-20/clipped.json`, and the "none: run … first" fallback for the DAG. Reads were only the worktree's skills and the toy repo.
+- Dry run B (affects data): `clip_wrapper.py` row's expected change names `area_m2` ("`clipped` identical"); overview also has the metrics table, test set and `**Compared against:**`.
+- Dry run C (reviewers): on the hand-written plan, the engineer reported the missing `dags/daily.py` (major) and the skeptic reported the empty `same =` (blocker).
+- Independence grep: no matches. Description lengths: plan-change 990, implement-change 721, others lower (limit 1024).
+- Review: 5 findings, all minor (fixed: "below" → "above" in the overview template; dry-run A sub-criteria ticked; `**Test seams:**` placeholder mentions regression seams; "ideally one" qualified with one regression seam per entry point; the template's "same" line now says "time fields and time metadata ignored"). Independence grep and description lengths re-run after the fixes: clean.
