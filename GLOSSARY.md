@@ -46,3 +46,15 @@ _Avoid_: ground truth (unless it really is in-situ)
 
 **Baseline**:
 The measured quality of the current version on the test set, before a change alters it.
+
+**Entry point**:
+A script, command-line tool or DAG that starts a pipeline run.
+_Avoid_: wrapper, main
+
+**Test seam**:
+A place where tests hook into the code to check a change: a function, a command, or a pipeline step's inputs and outputs.
+_Avoid_: touch point
+
+**Regression check**:
+Running the same inputs through a test seam before and after a change and comparing the outputs, to show nothing changed except what the plan intends.
+_Avoid_: golden test, snapshot test
