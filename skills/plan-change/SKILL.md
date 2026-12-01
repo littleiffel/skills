@@ -34,6 +34,7 @@ Bugs, features, improvements and ideas that come up while planning but aren't pa
 - List the open side missions in `agent-docs/side-missions/` as well. If one relates to this idea, read it and tell the user, so earlier analysis gets reused instead of redone. If the user asks to plan from a side mission ("plan from side mission 04-s1-fusion"), that side mission is the starting point: its "What we know", "Options considered" and "Open questions" seed the grilling, and its rejected options stay rejected unless the user reopens them.
 - Read the parts of `GLOSSARY.md` and `docs/adr/` that touch the change, if they exist, and use the glossary's terms in your questions and in the plan.
 - Explore the codebase enough to ground your questions: the modules the change touches, existing patterns it should follow, how tests are run, and what data the affected code reads and writes. For a broad sweep, use an Explore subagent so file dumps stay out of your context.
+- When the code being changed produces data, trace which entry points (scripts such as `*_wrapper.py`, command-line tools, DAGs) reach it, and which don't. Step 2 settles them into a regression check.
 - Finding facts is your job. Never ask the user something you could look up in the code.
 
 ### 2. Grill the user
@@ -58,11 +59,18 @@ Ground the questions in what you found in the code ("auth lives in `src/auth/`; 
 
 **Always ask, in the first round, whether the change affects data.** Does it change what the pipeline or system produces: values, geometry, coverage, format or metadata? Give your recommended answer based on what you found in the code, but let the user decide, because only they know whether, say, a "small refactor" is expected to shift outputs. The answer decides the quality branch:
 
-- **Yes, it affects data.** Quality becomes part of the grilling. Settle which metrics show the output is right, which reference data they are measured against, what threshold is good enough, which small fixed test set (for example a few AOIs and dates covering the hard cases) every stage is checked on, and how results are compared with the current version. For Earth-observation or other geospatial data, use the "Earth-observation quality checklist" at the end of this file for what to cover. If no reference or baseline exists yet, recommend that the first stage measures the baseline before anything changes; without one, no later stage can show it made things better or kept them the same.
-- **No, outputs should stay the same** (a refactor, a dependency upgrade, a performance change). Ask one question only: how will we prove the outputs are unchanged? Usually by comparing against the current version on the test set.
+- **Yes, it affects data.** Quality becomes part of the grilling. Settle which metrics show the output is right, which reference data they are measured against, what threshold is good enough, which small fixed test set (for example a few AOIs and dates covering the hard cases) every stage is checked on, and how results are compared with the current version. Also settle the regression check (below). Each row's expected change names the outputs or fields that may differ; everything else must be the same. For Earth-observation or other geospatial data, use the "Earth-observation quality checklist" at the end of this file for what to cover. If no reference or baseline exists yet, recommend that the first stage measures the baseline before anything changes; without one, no later stage can show it made things better or kept them the same.
+- **No, outputs should stay the same** (a refactor, a dependency upgrade, a performance change). Settle the regression check (below) with every expected change "none". That is how the plan proves the outputs are unchanged.
 - **No data involved** (CI, tooling, docs, UI that doesn't touch data). Record "no data impact" as a decision and move on.
 
-**Settle the test seams before the stages.** A test seam is the place where tests hook into the code to check the change: a function, a CLI command, a pipeline step's inputs and outputs. Once the scope is settled, and before you draft any stage, propose the seams in a question: seams that already exist come first, then the highest point in the code that still sees the behaviour, and as few as possible, ideally one. The user confirms them. They go on the overview's `**Test seams:**` line, and each stage's "How to verify" names the seam it uses.
+**Settle the test seams before the stages.** A test seam is the place where tests hook into the code to check the change: a function, a CLI command, a pipeline step's inputs and outputs. Once the scope is settled, and before you draft any stage, propose the seams in a question: seams that already exist come first, then the highest point in the code that still sees the behaviour, and as few as possible, ideally one for the change itself (plus one regression seam per entry point). The user confirms them. They go on the overview's `**Test seams:**` line, and each stage's "How to verify" names the seam it uses. A regression seam (below) is the highest point below the entry point that the change reaches and that runs on local test inputs, so the agent never runs a whole entry point unless nothing smaller exists. Regression seams go on the same `**Test seams:**` line, so there is one list of seams.
+
+**Settle the regression check.** For a plan that affects data, or whose outputs should stay the same, ask these questions, each with a recommended answer, using step 1's tracing. The agent runs the seams; the user runs the manual commands.
+- *Entry points.* Which entry points does the change reach, and which are left out, each with a reason (they go on the `Not affected:` line)?
+- *Seam per entry point.* The regression seam, as defined above. If the change renames or moves it, write `before → after`. If nothing is smaller than the entry point, use the entry point itself, run on the test inputs, and say so. An entry point that the change creates has no "before": its row says "new, no comparison".
+- *Test inputs.* Where are the inputs at each seam, frozen locally? A deep seam may need inputs saved once from an existing run; if they don't exist yet, saving them is a stage of its own.
+- *Manual command.* The full command for each entry point, and the existing run to compare it against. When no run exists, the compare-against is "none: run the manual command on the default branch first".
+- *What "same" means.* Offer the default: identical values or arrays, plus identical CRS, transform, nodata and dtype for rasters, with time fields and time metadata ignored; non-raster outputs (JSON, CSV) are compared after parsing. A tolerance needs a stated reason.
 
 **Park what doesn't belong in this change.** When a bug, feature, improvement or idea comes up that is out of scope, or a question needs more analysis than this session can give, don't squeeze it into the plan and don't let it disappear when the session ends. Ask whether to park it as a side mission, with your recommendation and a recommended `kind` (bug, feature, improvement or idea), in the same Q/➡️ format. Parking keeps the plan small and the idea findable later. Only part of an idea may fit this change: plan that part and park the rest.
 
@@ -82,14 +90,14 @@ How to cut stages:
 - **Wide refactors.** Use this cut only when a mechanical change, such as renaming or retyping something used all over the code, is too big for one stage to finish in a single commit with the tests passing, or when some callers live in code that can't change in the same commit. A smaller rename stays one ordinary stage. The cut has three kinds of stage. One stage adds the new form while the old one keeps working. Migrate stages, each blocked by that first stage, then move the callers over a batch at a time (for example one package or folder each, as much as one stage can handle); batches that can't keep the tests passing on their own merge with their neighbours into one stage. A last stage, blocked by every migrate stage, deletes the old form. When that last stage has to wait for code outside the repo, `blocked-by` can't express it: start its "What to build" with the condition, and tell the implementer to set the stage back to `todo` and stop if it isn't met yet.
 - Use `blocked-by` for the stages that really must come first, not as an automatic chain. Stages without blockers on each other can be built in parallel.
 - Name the existing files and modules the implementer should start from; the engineer reviewer checks they exist. Include code only when it encodes a decision prose can't, such as a schema or a function signature.
-- For a change that affects data, each stage's "How to verify" names the quality checks from the overview that prove the stage works, and the test data they run on.
+- For a change that affects data, each stage's "How to verify" names the quality checks from the overview that prove the stage works, and the test data they run on. It names the regression check only when a mid-plan run helps, for example a risky stage early in a long plan. The plan-level run at the last stage needs no mention: `implement-change` does it.
 
 ### 4. Review with two subagents
 
 Launch two reviewer subagents in parallel, each with a fresh context. Give them the plan folder path, the repo root and their role, but not your own opinion of the plan, so their read is independent. Tell them to report findings and not to edit any files.
 
-- **Skeptic**: finds gaps. Missing requirements, unhandled edge cases and error paths, acceptance criteria or quality thresholds that are vague or can't be measured, a change that affects data but has a missing or hand-wavy Quality section, contradictions between the overview and the stages, test seams that are missing or that the stages' "How to verify" don't use, and scope creep beyond the agreed decisions.
-- **Engineer**: checks the plan against the actual code. Do the referenced files and modules exist and work the way the plan assumes? Is the stage order right? Can each stage be built and tested on its own? Do the reference and test data the plan relies on exist, and can the code reach them? Are there hidden migrations, breaking changes or callers the plan missed? Do the test seams exist in the code, or does a stage create them? Does the codebase already have something that makes a step simpler?
+- **Skeptic**: finds gaps. Missing requirements, unhandled edge cases and error paths, acceptance criteria or quality thresholds that are vague or can't be measured, a change that affects data but has a missing or hand-wavy Quality section (including no regression table, an empty or vague "same", an expected change that doesn't name outputs or fields, or a manual run without a compare-against), contradictions between the overview and the stages, test seams that are missing or that the stages' "How to verify" don't use, and scope creep beyond the agreed decisions.
+- **Engineer**: checks the plan against the actual code. Do the referenced files and modules exist and work the way the plan assumes? Is the stage order right? Can each stage be built and tested on its own? Do the reference and test data the plan relies on exist, and can the code reach them? Are there hidden migrations, breaking changes or callers the plan missed? Do the test seams exist in the code, or does a stage create them? Check the regression table's entry points against the code: callers the table missed, `Not affected:` reasons that don't hold, and seams that don't exist. Does the codebase already have something that makes a step simpler?
 
 Ask each reviewer to return a list of findings, each with: severity (blocker / major / minor), the file it concerns, the problem, and a suggested fix.
 
@@ -138,7 +146,7 @@ If it comes from a side mission: Built from [side mission NN-slug](../../side-mi
 ## Quality
 Affects data: yes | no, outputs unchanged | no data involved
 
-**Test seams:** <where the tests hook into the code to check this change, e.g. `process_scene()`, or the CLI run on the test set>
+**Test seams:** <where the tests hook into the code to check this change, e.g. `process_scene()`, or the CLI run on the test set; include each regression seam>
 
 If yes:
 
@@ -147,9 +155,19 @@ If yes:
 | <e.g. cloud-mask F1> | <e.g. ≥ 0.90, and not below current version> | <e.g. 200 labelled scenes> | <script, test or notebook> |
 
 **Test set:** <the fixed AOIs/dates/inputs every stage is checked on, and where they live>
-**Compared against:** <current version, a reference product, in-situ data>
+**Compared against:** <current version, a reference product, in-situ data> (for the metrics; the regression table's column is for manual runs)
 
-If outputs should be unchanged: how that is proven (e.g. pixel-wise diff against the current version on the test set is zero).
+For "yes" and "no, outputs unchanged" plans, add the regression check. The `**Regression check:**` line is the marker `implement-change` looks for:
+
+**Regression check:** same = identical values; for rasters also CRS, transform, nodata and dtype; time fields and time metadata ignored
+
+| Entry point | Touched by | Test seam (agent runs) | Manual run | Compare against | Expected change |
+|---|---|---|---|---|---|
+| `sharpen_wrapper.py` | 01, 02 | `sharpen.sharpen_band()` on `tests/data/s2_tile/` | `python sharpen_wrapper.py --scene S2A_20261120_T31UFS --out /data/tmp/sharpen-check` | `s3://weo-runs/sharpen/2026-11-20/` | none |
+
+Not affected: `ingest_wrapper.py` (imports none of the changed modules).
+
+If outputs should be unchanged: the regression check above proves it, with every expected change "none".
 If no data is involved: one line saying why.
 
 ## Risks
@@ -188,7 +206,7 @@ The end-to-end behavior this slice adds. Name the files and modules to start fro
 - [ ] ...
 
 ## How to verify
-The tests to run or write, at which test seam from the overview, and any manual check that proves this stage works. For a change that affects data: which quality checks from the overview, on which test data, with which threshold.
+The tests to run or write, at which test seam from the overview, and any manual check that proves this stage works. For a change that affects data: which quality checks from the overview, on which test data, with which threshold, and the regression check only when a mid-plan run helps.
 
 ## Notes
 Decisions from the overview that apply here (e.g. "Decision 3"), and gotchas found while exploring.
@@ -202,7 +220,7 @@ When the plan folder already exists, update it rather than starting over. Humans
 - Update `todo` and `in-progress` stages to match the new decisions.
 - Never delete a stage file. If a stage is no longer needed, set it to `cancelled` and add a one-line reason under Notes. Then update the `blocked-by` of every stage that lists it: `implement-change` treats a cancelled blocker as never done.
 - Give new stages the next free number and express ordering through `blocked-by` instead of renumbering, because other files and commits may already refer to the existing numbers.
-- Grill only on what changed (including whether the change now affects data differently), with `domain-docs` invoked as in step 2, so ADRs and glossary terms that the change touches stay true. Run the two reviewers again, and add the outcome to the review log.
+- Grill only on what changed (including whether the change now affects data differently; a re-plan that touches data settles or updates the regression table, for example ignored fields after a non-deterministic "before", and adds one to an older plan only if the user wants it), with `domain-docs` invoked as in step 2, so ADRs and glossary terms that the change touches stay true. Run the two reviewers again, and add the outcome to the review log.
 
 ## Earth-observation quality checklist
 
@@ -217,7 +235,7 @@ Use this while grilling when a change affects Earth-observation or geospatial da
 | Values | Wrong units, scaling or nodata handling | Value ranges, dtype, scale/offset, units, consistent nodata value, no NaN where nodata is expected |
 | Completeness | Missing tiles, dates or areas | % coverage of the AOI, % nodata or cloud, no missing dates in the requested range |
 | Temporal consistency | Jumps between dates caused by processing, not reality | Time series on stable targets stay flat; no step change at sensor or processing-version boundaries |
-| Regression | Unintended change compared with the current version | Pixel-wise difference statistics against the current pipeline on the same inputs; expected changes only where intended |
+| Regression | Unintended change compared with the current version | The regression check in the overview: the same inputs through the test seams before and after, expected changes only where intended |
 | Format and metadata | Downstream tools can't read the output | Valid COG or other target format, STAC or metadata fields present and correct, file naming convention |
 | Operations | The pipeline becomes too slow, expensive or flaky | Runtime, memory and cost per scene or tile; reruns are idempotent (no duplicates, same result) |
 
