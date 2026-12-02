@@ -1,6 +1,6 @@
 # Agent workflow skills
 
-Skills that take a piece of work from idea, to plan, to implementation, keeping their state in files so it survives across sessions and agents.
+Skills that take a piece of work from idea, to plan, to implementation, keeping plans in files and side missions in GitHub issues so they survive across sessions and agents.
 
 ## Language
 
@@ -31,7 +31,7 @@ Updating an existing plan when its decisions no longer hold, keeping every stage
 _Avoid_: rewrite, new plan
 
 **Side mission**:
-Work found along the way that the current context doesn't need to solve: a bug, feature, improvement or idea.
+Work found along the way that the current context doesn't need to solve: a bug, an enhancement or an idea.
 _Avoid_: concept, backlog item, ticket
 
 ### Quality
