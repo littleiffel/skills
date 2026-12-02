@@ -1,6 +1,6 @@
 ---
 change: Side missions as GitHub issues
-status: draft        # draft | todo | in-progress | done | cancelled
+status: todo         # draft | todo | in-progress | done | cancelled
 created: 2026-12-01
 issue: littleiffel/skills#4
 ---
@@ -78,3 +78,4 @@ Statuses live only in each stage file's frontmatter. They are not repeated here,
 ## Review log
 - 2026-12-01 skeptic: 17 findings (applied: plan's own issue stays open (Q17); close moved to approval; no-GitHub behaviour for callers; notice before create and question for sensitive findings (Q18); duplicate search includes closed issues; glossary updated; one-stage toy plan; dry-run cleanup (Q19); missing `issue:` = none, this plan links #4; repo from `issue:`; comment content named; side-mission skill's "plan from" phrase; wider kind grep; `## Plans` entry format; re-read body before edit; partial failures; untested paths listed. Re-plan comment dropped (Q20). Not adopted: label colours, GitHub's defaults are enough)
 - 2026-12-01 engineer: 16 findings (applied: `--json` instead of `--comments`; `cd` into the throwaway repo and check the worktree after; glossary; close moved to approval; dry run C criterion; no-GitHub in plan-change step 1; `--limit 1000` and create-labels-without-listing; wider kind grep; side-mission skill phrase; `gh repo view "$(git remote get-url origin)"`; `--title` from the summary; `owner/repo#N` in files; typo; description-length note; dry-run setup; "(local until pushed)")
+- 2026-12-02 user: plan approved.
