@@ -12,7 +12,7 @@ Review all the work in this worktree that the ref doesn't have yet, on two axes 
 
 `implement-change` already checks each stage against its criteria while building it. This review looks across the whole branch, including style and smells, before it is merged.
 
-This skill reports and never fixes. The only files it may write are side-mission files, and only after the user says yes to parking a finding. It never edits code, tests or plan files.
+This skill reports and never fixes. It writes no files. After the user says yes to parking a finding, it may create a side-mission issue. It never edits code, tests or plan files.
 
 ## Process
 
@@ -67,7 +67,7 @@ Launch the two reviewer subagents in parallel, each with a fresh context; only S
   - small and readable: code that isn't needed, flexibility nobody asked for, anything that could be simpler;
   - terms used as `GLOSSARY.md` defines them, and not called by a word it lists under _Avoid_ for that term.
 
-  It skips what tooling already enforces, such as formatting or lint rules. Cleanups are suggested only inside code the diff touches; anything bigger is labelled "side mission", with a recommended `kind` (bug, feature, improvement or idea).
+  It skips what tooling already enforces, such as formatting or lint rules. Cleanups are suggested only inside code the diff touches; anything bigger is labelled "side mission", with a recommended `kind` (bug, enhancement or idea).
 - **Plan** gets the stage files and overviews from step 3. For each stage it checks:
   - acceptance criteria that are missing or only partly met;
   - criteria that look met, or are ticked, but are implemented wrongly;
@@ -106,4 +106,4 @@ Then offer to park each finding labelled "side mission", as one round of questio
 ➡️ <park it as kind `<kind>`, or leave it, and why>
 ```
 
-For each yes, invoke the `side-mission` skill with the finding, its `kind`, and the origin "found while reviewing <branch> against <ref>"; that skill then offers to commit the file. Nothing else is written. Fixing the findings is the user's call, for example in a new `implement-change` run or by hand.
+For each yes, invoke the `side-mission` skill with the finding, its `kind`, and the origin "found while reviewing <branch> against <ref>". If parking stops (no GitHub `origin`, `gh` not logged in), show the drafted title and body to the user after the parking round. Nothing else is written. Fixing the findings is the user's call, for example in a new `implement-change` run or by hand.

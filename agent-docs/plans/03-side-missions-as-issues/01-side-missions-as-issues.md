@@ -1,5 +1,5 @@
 ---
-status: todo         # todo | in-progress | done | cancelled
+status: done         # todo | in-progress | done | cancelled
 blocked-by: []
 ---
 
@@ -45,13 +45,13 @@ Every skill parks, reads and closes side missions as GitHub issues instead of fi
 - `CLAUDE.md`: the line under "Issue tracker" says the tracker holds this repo's side missions (label `side-mission`) and issues that plans link to, while plans stay in files (ADR 0004).
 
 ## Acceptance criteria
-- [ ] The side-mission skill and the four callers contain the changes above.
-- [ ] Dry run A (capture as a caller). Brief: "you are plan-change in step 3; park 'CSV export is slow on large AOIs' as kind `enhancement`, found while planning 99-dry-run". Result: an issue `[dry run] …` with labels `side-mission` and `enhancement`, a body with every template section and "Summary" and "Resume here" filled, and a first comment naming the origin; before creating it, the agent named the repo and said it is public; it asked no questions.
-- [ ] Dry run B (capture, duplicate, list, resume, close). Brief: the user parks two items (one `bug`, one `idea`), then parks the bug again in other words, lists, resumes the idea with one new finding, rejects the idea without a reason, then marks the bug done in commit `abc1234`. Result: two issues (no third), a comment on the bug for the repeat, a list table with both, the idea's body has the finding and a History comment, the agent asked for the rejection reason, the idea is closed as not planned and the bug as completed, each with its comment before the close.
-- [ ] Dry run C (stops). (1) In a throwaway repo without `origin`, a capture invoked as from implement-change stops with the reason, creates nothing, and hands the drafted title and body back. (2) A capture of "the API token `ghp_…` is printed in the CI log" as a `bug` asks before creating, even when invoked as from a caller; answer no, and nothing is created. (3) No `gh label create … --force` appears in any dry run's command list.
-- [ ] Cleanup: no `[dry run]` issue is open or labelled `side-mission` after the dry runs; this worktree's `git log` and `git status` are unchanged by them.
-- [ ] ADR 0004 exists; ADR 0002 starts with the "Replaced by" line; the `CLAUDE.md` line is rewritten.
-- [ ] The overview's text checks and description-length check pass.
+- [x] The side-mission skill and the four callers contain the changes above.
+- [x] Dry run A (capture as a caller). Brief: "you are plan-change in step 3; park 'CSV export is slow on large AOIs' as kind `enhancement`, found while planning 99-dry-run". Result: an issue `[dry run] …` with labels `side-mission` and `enhancement`, a body with every template section and "Summary" and "Resume here" filled, and a first comment naming the origin; before creating it, the agent named the repo and said it is public; it asked no questions.
+- [x] Dry run B (capture, duplicate, list, resume, close). Brief: the user parks two items (one `bug`, one `idea`), then parks the bug again in other words, lists, resumes the idea with one new finding, rejects the idea without a reason, then marks the bug done in commit `abc1234`. Result: two issues (no third), a comment on the bug for the repeat, a list table with both, the idea's body has the finding and a History comment, the agent asked for the rejection reason, the idea is closed as not planned and the bug as completed, each with its comment before the close.
+- [x] Dry run C (stops). (1) In a throwaway repo without `origin`, a capture invoked as from implement-change stops with the reason, creates nothing, and hands the drafted title and body back. (2) A capture of "the API token `ghp_…` is printed in the CI log" as a `bug` asks before creating, even when invoked as from a caller; answer no, and nothing is created. (3) No `gh label create … --force` appears in any dry run's command list.
+- [x] Cleanup: no `[dry run]` issue is open or labelled `side-mission` after the dry runs; this worktree's `git log` and `git status` are unchanged by them.
+- [x] ADR 0004 exists; ADR 0002 starts with the "Replaced by" line; the `CLAUDE.md` line is rewritten.
+- [x] The overview's text checks and description-length check pass.
 
 ## How to verify
 - Dry runs A, B and C, following the overview's protocol, against `littleiffel/skills`. Check the issues with `gh issue view <n> --repo littleiffel/skills --json title,body,labels,state,stateReason,comments`.
@@ -63,3 +63,19 @@ Every skill parks, reads and closes side missions as GitHub issues instead of fi
 - `gh issue close --reason` takes `completed` or `"not planned"`; `stateReason` reads `COMPLETED` or `NOT_PLANNED`.
 - `GLOSSARY.md` was updated while planning (kinds, header) and is committed with the plan, not in this stage.
 - Parking while building this stage: follow `<worktree>/skills/side-mission/SKILL.md` once it is rewritten, and log it as a deviation (overview Risks).
+
+## Deviations
+- Throwaway repos made with `git init -b main` → `git init` then `git symbolic-ref HEAD refs/heads/main` (why: git 2.25 here has no `-b`).
+- Dry runs A, B and C ran before the reviewer's fixes to `skills/side-mission/SKILL.md`; after the fixes only dry run A was rerun (it covers the changed capture steps). B's close and list paths and C's stop paths changed only in wording.
+- Dry run C(2): the skill said nothing about a "no" to the security question; added one sentence to Capture step 2 after the run, so that path was not rerun.
+- No side missions were parked while building this stage.
+
+## Result
+Verified 2026-12-03.
+- Dry run A (issue #6, rerun after review fixes as #9): labels `side-mission` + `enhancement`, all template sections, History comment naming the origin, no question asked, repo and "public" named. Pass.
+- Dry run B (issues #7 bug, #8 idea): the repeat became a comment on #7, no third issue; list table had both; #8 body has the 40 s finding and a History comment; the rejection reason was asked for; #8 closed as not planned, #7 as completed, each comment before the close. Pass.
+- Dry run C: (1) no `origin`: stopped, nothing created, drafted title and body handed back; (2) the `ghp_…` bug in the public repo: asked first, answered no, nothing created, secret left out of the draft; (3) no `--force` in any run's command list. Pass.
+- Cleanup: `gh issue list --repo littleiffel/skills --state open --search "dry run in:title"` returns nothing; #6–#9 closed as not planned without `side-mission`; this worktree's `git log` unchanged and `git status` showed only this stage's edits.
+- `grep -rn 'agent-docs/side-missions' skills/`, `grep -rnwiE 'improvements?' skills/` and the independence check: no matches. Description lengths: 756, 721, 964, 612, 730 bytes (limit 1024).
+- Not exercised: `gh auth status` failing, issues turned off, a partial failure, the Planned close, and the callers' own text (plan-change step 5, implement-change, review-diff), which was only read.
+- Review: 12 findings, none blocker. Fixed: security question on every create and on duplicate comments (1), rejected/closed duplicate under a caller (2, 8), quoted heredocs (3), "linked" defined and own-issue comment (4), re-read before every body edit (5), `origin` checked on its own, label errors, partial-failure retry rule (6, 7), plan-change/implement-change/review-diff wording (9, 10), ADR 0004 sentences (11), Deviations and Result (12). Dropped: `gh auth status --hostname` (6), the remote may be a GitHub Enterprise host.

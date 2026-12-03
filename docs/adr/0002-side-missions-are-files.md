@@ -1,3 +1,5 @@
+Replaced by [ADR 0004](0004-side-missions-are-github-issues.md).
+
 # Side missions are files, not issues
 
 Side missions live in `agent-docs/side-missions/NN-slug.md`, like plans live in `agent-docs/plans/`, and not in an issue tracker. Keeping all of the workflow's state in files means the skills work in any repo with nothing to set up, and the state travels with the code through branches and worktrees.

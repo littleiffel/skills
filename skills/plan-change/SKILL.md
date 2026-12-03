@@ -1,6 +1,6 @@
 ---
 name: plan-change
-description: Plan a software change (a new feature, processing step or data product, a fix, a migration) before any code is written. Grill the user until every decision is settled, including how output quality will be measured when the change affects data, keeping GLOSSARY.md and ADRs current, write a staged plan to agent-docs/plans/NN-slug/ (00-overview.md plus numbered stage files, each with a status), then have two reviewer subagents (a skeptic and an engineer) critique it before the user approves. Findings that don't belong in the change (bugs, features, improvements, ideas) are parked as side missions in agent-docs/side-missions/. Use this whenever the user wants to plan, scope, spec, design or write a PRD for a feature or change, says things like "let's plan X", "grill me on this", "plan this before we build it" or "break this into stages", or describes work too big to just start coding, even if they never say "plan". Not for implementing an existing plan: that is implement-change.
+description: Plan a software change (a new feature, processing step or data product, a fix, a migration) before any code is written. Grill the user until every decision is settled, including how output quality will be measured when the change affects data, keeping GLOSSARY.md and ADRs current, write a staged plan to agent-docs/plans/NN-slug/ (00-overview.md plus numbered stage files, each with a status), then have two reviewer subagents (a skeptic and an engineer) critique it before the user approves. Findings that don't belong in the change (bugs, enhancements, ideas) are parked as side-mission GitHub issues. Use this whenever the user wants to plan, scope, spec, design or write a PRD for a feature or change, says things like "let's plan X", "grill me on this", "plan this before we build it" or "break this into stages", or describes work too big to just start coding, even if they never say "plan". Not for implementing an existing plan: that is implement-change.
 ---
 
 # Plan a change
@@ -24,14 +24,14 @@ agent-docs/plans/
 - Stage files are numbered in the order they should be implemented.
 - Statuses live in each file's frontmatter, so anyone (human or agent) can see progress at a glance and `implement-change` can pick the next `todo` stage whose blockers are `done`.
 
-Bugs, features, improvements and ideas that come up while planning but aren't part of this change go to `agent-docs/side-missions/NN-slug.md`. The `side-mission` skill owns that format and numbering; this skill only decides, with the user, what to park there.
+Bugs, enhancements and ideas that come up while planning but aren't part of this change become side-mission GitHub issues. The `side-mission` skill owns that format; this skill only decides, with the user, what to park there.
 
 ## Process
 
 ### 1. Gather context
 
 - Read the user's idea. List `agent-docs/plans/` to find the next number and to check whether this change already has a plan. If it does, this is a re-plan: see "Re-running on an existing plan".
-- List the open side missions in `agent-docs/side-missions/` as well. If one relates to this idea, read it and tell the user, so earlier analysis gets reused instead of redone. If the user asks to plan from a side mission ("plan from side mission 04-s1-fusion"), that side mission is the starting point: its "What we know", "Options considered" and "Open questions" seed the grilling, and its rejected options stay rejected unless the user reopens them.
+- List the open side-mission issues (the `side-mission` skill's List, keeping only open ones; its Repo check gives `<r>`). If the repo check fails, note "no side missions: <reason>" and keep planning. If one relates to this idea, read it (`gh issue view <n> --repo <r> --json title,body,labels,state,stateReason,comments`) and tell the user, so earlier analysis gets reused instead of redone. If the user asks to plan from a side mission ("plan from side mission #4"), that side mission is the starting point: its "What we know", "Options considered" and "Open questions" seed the grilling, and its rejected options stay rejected unless the user reopens them.
 - Read the parts of `GLOSSARY.md` and `docs/adr/` that touch the change, if they exist, and use the glossary's terms in your questions and in the plan.
 - Explore the codebase enough to ground your questions: the modules the change touches, existing patterns it should follow, how tests are run, and what data the affected code reads and writes. For a broad sweep, use an Explore subagent so file dumps stay out of your context.
 - When the code being changed produces data, trace which entry points (scripts such as `*_wrapper.py`, command-line tools, DAGs) reach it, and which don't. Step 2 settles them into a regression check.
@@ -72,7 +72,7 @@ Ground the questions in what you found in the code ("auth lives in `src/auth/`; 
 - *Manual command.* The full command for each entry point, and the existing run to compare it against. When no run exists, the compare-against is "none: run the manual command on the default branch first".
 - *What "same" means.* Offer the default: identical values or arrays, plus identical CRS, transform, nodata and dtype for rasters, with time fields and time metadata ignored; non-raster outputs (JSON, CSV) are compared after parsing. A tolerance needs a stated reason.
 
-**Park what doesn't belong in this change.** When a bug, feature, improvement or idea comes up that is out of scope, or a question needs more analysis than this session can give, don't squeeze it into the plan and don't let it disappear when the session ends. Ask whether to park it as a side mission, with your recommendation and a recommended `kind` (bug, feature, improvement or idea), in the same Q/➡️ format. Parking keeps the plan small and the idea findable later. Only part of an idea may fit this change: plan that part and park the rest.
+**Park what doesn't belong in this change.** When a bug, enhancement or idea comes up that is out of scope, or a question needs more analysis than this session can give, don't squeeze it into the plan and don't let it disappear when the session ends. Ask whether to park it as a side mission, with your recommendation and a recommended `kind` (bug, enhancement or idea), in the same Q/➡️ format. Parking keeps the plan small and the idea findable later. Only part of an idea may fit this change: plan that part and park the rest.
 
 Stop when no open questions are left. Summarize the decisions in a short numbered list, followed by the glossary terms added or changed and any ADRs written, then the items to park as side missions, and ask the user to confirm before you write any plan files. Writing first and asking later would bake guesses into the plan.
 
@@ -80,9 +80,8 @@ Stop when no open questions are left. Summarize the decisions in a short numbere
 
 Write `00-overview.md` and the stage files using the templates below. The overview starts with `status: draft` until the user approves it.
 
-Then handle side missions by invoking the `side-mission` skill, which owns their format and numbering:
-- For each item the user agreed to park, have it write a side-mission file from what was discussed, with the agreed `kind`, and link that file from the overview's "Out (non-goals)" list.
-- If this plan was built from a side mission, have it record this plan in that side mission's `plans:` list and History, and set it to `planned` only if this plan covers all of it.
+Then handle side missions by invoking the `side-mission` skill, which owns their format:
+- For each item the user agreed to park, have it create a side-mission issue from what was discussed, with the agreed `kind`, and link it from the overview's "Out (non-goals)" list as `owner/repo#N`. If parking stopped, write the item there as plain text with the reason, and repeat the drafted body in the hand-off.
 
 How to cut stages:
 - Each stage is a vertical slice that leaves the system working and testable, rather than a horizontal layer ("all the database work"). A stage that can't be verified on its own will hide bugs until the end.
@@ -110,13 +109,13 @@ If you can't launch subagents, do both reviews yourself one after the other, re-
 - Put the rest to the user as one more grilling round, in the same Q/➡️ format, with your recommended fix for each.
 - Update the files with the outcome and add an entry to the overview's review log. If a decision that has an ADR, or a term already in `GLOSSARY.md`, changes, update those too, through `domain-docs`.
 
-When the user approves, set the overview to `status: todo`.
+When the user approves, set the overview to `status: todo`. If the plan was built from a side mission, have `side-mission` record the plan in that issue's `## Plans`, and close it as planned if the plan covers all of it (its Close section has the rule).
 
 ### 6. Hand off
 
-End with the plan folder path, the stage list with each stage's status and blockers, any side-mission files written or updated, the glossary terms and ADRs written during planning, and how to start implementing with the `implement-change` skill, one stage per run: `/implement-change 03-cloud-mask-v2` picks the next eligible stage, and `/implement-change 03-cloud-mask-v2 stage 02` builds a specific one.
+End with the plan folder path, the stage list with each stage's status and blockers, any side-mission issues created or updated, the glossary terms and ADRs written during planning, any parking or side-mission close that stopped, with its drafted text, and how to start implementing with the `implement-change` skill, one stage per run: `/implement-change 03-cloud-mask-v2` picks the next eligible stage, and `/implement-change 03-cloud-mask-v2 stage 02` builds a specific one.
 
-Offer to commit the plan folder, any side-mission files and the glossary and ADR changes before implementation starts. Uncommitted files exist only in the current checkout, so other worktrees, branches and sessions would not see the plan. Later, each stage's status change belongs in the same commit as that stage's code, so `status: done` and the code that made it true land together.
+Offer to commit the plan folder and the glossary and ADR changes before implementation starts. Uncommitted files exist only in the current checkout, so other worktrees, branches and sessions would not see the plan. Later, each stage's status change belongs in the same commit as that stage's code, so `status: done` and the code that made it true land together.
 
 ## Templates
 
@@ -133,11 +132,11 @@ created: YYYY-MM-DD
 
 ## Goal
 Why this change exists and what it changes for its users. 2–4 sentences.
-If it comes from a side mission: Built from [side mission NN-slug](../../side-missions/NN-slug.md).
+If it comes from a side mission: Built from side mission owner/repo#N.
 
 ## Scope
 **In:** ...
-**Out (non-goals):** ... (parked items link to their side mission, e.g. [side mission 05-slug](../../side-missions/05-slug.md))
+**Out (non-goals):** ... (parked items link to their side mission, e.g. owner/repo#5)
 
 ## Decisions
 1. <decision> (why: <one line>)
