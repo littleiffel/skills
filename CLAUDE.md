@@ -4,7 +4,7 @@
 
 Issues are tracked in GitHub Issues on littleiffel/skills (gh CLI). See `docs/agents/issue-tracker.md`.
 
-This tracker is for Matt Pocock's skills only. This repo's own skills keep plans and side missions in files (`docs/adr/0002-side-missions-are-files.md`).
+This tracker holds this repo's side missions (label `side-mission`) and the issues that plans link to. Plans themselves stay in files (`docs/adr/0004-side-missions-are-github-issues.md`).
 
 ### Domain docs
 

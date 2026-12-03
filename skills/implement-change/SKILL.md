@@ -52,7 +52,7 @@ Stay inside the stage. While you build:
 
 - **Deviations.** If the plan's details don't hold (a file it names doesn't exist, an approach doesn't fit the code), take the smallest path that keeps the plan's decisions, acceptance criteria and quality thresholds intact, and log it in the stage file under `## Deviations`. If no such path exists, because the work would break a decision, a criterion or a threshold, go to step 8 and explain the conflict there, with your recommended fix.
 - **Glossary terms.** Name things in code, tests and the commit message with the terms in `GLOSSARY.md`. Don't edit `GLOSSARY.md` or write ADRs: changing the project's language or its settled decisions is a planning decision. Note any term that is missing from it or conflicts with it, for the hand-off.
-- **Ideas outside the stage.** When a bug, feature, improvement or idea comes up that isn't part of this stage, ask once, with your recommendation and a recommended `kind`, whether to park it as a side mission. If the user agrees, invoke the `side-mission` skill to write it. It never goes into this stage's diff.
+- **Ideas outside the stage.** When a bug, enhancement or idea comes up that isn't part of this stage, ask once, with your recommendation and a recommended `kind`, whether to park it as a side mission. If the user agrees, invoke the `side-mission` skill to park it as an issue. It never goes into this stage's diff.
 
 ### 5. Verify
 
@@ -112,7 +112,8 @@ Add one line about the review outcome to `## Result`.
 ### 7. Commit
 
 - Show the user a short summary: the stage, the files changed, the key verification results, deviations, the review outcome, any side missions parked, and the proposed commit message `<plan folder> stage NN: <stage title>`, for example `03-cloud-mask-v2 stage 02: shadow mask`. Questions from step 6 whose answers don't change this stage's work can go in the same message.
-- Commit only after the user says yes. Only then set the stage's `status: done`, and the overview's `status: done` if every stage is now `done` or `cancelled`. Until then the stage stays `in-progress`, so if the run ends without a yes, the next run resumes it. Make one commit holding the stage's code and tests, the stage file, the overview if it changed, and any side-mission files parked during this run. If the user wants changes first, make them, run step 5 again, and show the summary again.
+- Commit only after the user says yes. Only then set the stage's `status: done`, and the overview's `status: done` if every stage is now `done` or `cancelled`. Until then the stage stays `in-progress`, so if the run ends without a yes, the next run resumes it. Make one commit holding the stage's code and tests, the stage file, the overview if it changed, and nothing for side missions parked during this run: they are issues, so name them in the summary. If the user wants changes first, make them, run step 5 again, and show the summary again.
+- After the commit, if the overview has an `issue:` other than `none` (a missing key counts as `none`), comment on it: `<r>` and `<n>` are the `owner/repo` and `N` of `issue:`, not the repo from `origin`. Take the short sha (`git rev-parse --short HEAD`) and branch (`git branch --show-current`, or "detached HEAD" if empty) first, then `gh issue comment <n> --repo <r> --body-file - <<'EOF'` with: "`<commit message>` committed as `<short sha>` on branch `<branch>` (local until pushed)". If `gh` fails, report it in the hand-off with the comment text; never undo the commit.
 
 ### 8. When the stage can't be finished
 
@@ -131,7 +132,10 @@ If the user re-plans now, `plan-change`'s commit may include this stage file wit
 ### 9. Hand off
 
 End with:
+- a side-mission parking that stopped, with the drafted title and body;
 - the stage's outcome: `done` with its commit hash, or still `in-progress` and why;
+- a failed issue comment, with its text;
+- at the plan's last stage (every stage `done` or `cancelled`), when there is an issue: say to put `Closes owner/repo#N` in the PR body. The skill never closes the issue itself;
 - the stages that can be started or resumed now, with the command to run next, for example `/implement-change 03-cloud-mask-v2`;
 - problems spotted in later stages (for example reference data that looks wrong), so the user can fix them before those stages start. Don't edit other stages' files;
 - terms that were missing from `GLOSSARY.md` or conflicted with it, so the user can settle them, for example with the `domain-docs` skill;

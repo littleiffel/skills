@@ -52,7 +52,7 @@ Offer an ADR only when all three hold:
 2. **Surprising without context.** A later reader would wonder why it was done this way, or would "fix" it.
 3. **A real trade-off.** Other options were on the table, and this one won for reasons you can state.
 
-If one is missing, skip it: an easy decision just gets reversed, an obvious one needs no record, and one without alternatives has nothing to explain. Examples that pass: building one plan stage per run (this repo's ADR 0001), keeping side missions in files instead of an issue tracker (ADR 0002), storing rasters in a format downstream users can open rather than the fastest one, fixing one grid or projection for every product, or a limit set by a data provider's licence.
+If one is missing, skip it: an easy decision just gets reversed, an obvious one needs no record, and one without alternatives has nothing to explain. Examples that pass: building one plan stage per run (this repo's ADR 0001), keeping side missions in GitHub issues (ADR 0004), storing rasters in a format downstream users can open rather than the fastest one, fixing one grid or projection for every product, or a limit set by a data provider's licence.
 
 Ask before writing one, with your recommendation. When the user asks for an ADR directly, the request counts as the yes, but still apply the three tests: if a decision fails one, say which and why, and write it only if they still want it. Keep it short: a reader months later needs to see that this was chosen on purpose, and for what reason.
 
