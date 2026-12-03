@@ -13,7 +13,7 @@ A side mission is useful only if someone who has never seen the original convers
 
 ## Repo check
 
-Before the first `gh` call of a session, run `git remote get-url origin` on its own, then `gh repo view "<that url>" --json nameWithOwner,visibility,hasIssuesEnabled` (it accepts SSH and HTTPS URLs). Stop, with the reason, when there is no `origin` (don't let `gh` guess another remote), it isn't on GitHub, `gh auth status` fails, or `hasIssuesEnabled` is false. Every later `gh` call passes `--repo <nameWithOwner>`, because in a fork `gh` can default to the upstream repo.
+Before the first `gh` call of a session, run `git remote get-url origin` on its own, then `gh repo view "<that url>" --json nameWithOwner,visibility,hasIssuesEnabled` (it accepts SSH and HTTPS URLs). Stop, with the reason, when there is no `origin` (don't let `gh` guess another remote), it isn't on GitHub, `gh auth status` fails, or `hasIssuesEnabled` is false. Every later `gh` call passes `--repo <nameWithOwner>`, because in a fork `gh` can default to the upstream repo. When a caller names an issue as `owner/repo#N` (a plan's `issue:`), every call about that issue uses that `owner/repo` instead, and the check above is for `origin` only.
 
 **When this skill stops or a `gh` call fails**, show the full drafted title and body, and say what did and didn't land (for example "issue #12 created, History comment failed"), so nothing is lost. Retry a failed comment or edit once; never run `gh issue create` again once an issue number exists, and give the caller the `#N` together with the text that didn't land. Any `gh label create` error other than "already exists" (no permission, say) counts as a failed `gh` call. When another skill invoked this one, hand that back to it, so it repeats it in its own hand-off.
 
@@ -59,7 +59,7 @@ When another skill (such as `plan-change`, `implement-change` or `review-diff`) 
 4. Write findings into the body as you go, not only at the end. Sessions end without warning and context gets compacted, and anything not written down is lost, which is the very problem side missions exist to solve. Re-read the body right before each `gh issue edit <n> --repo <r> --body-file -` (here and when adding to `## Plans`), so edits made on GitHub meanwhile aren't lost.
 5. Before you stop, update "Resume here" with the next concrete step, and add a History comment summarizing the session, naming any glossary terms and ADRs written.
 
-If the work shows the side mission is ready to build, suggest `/plan-change from side mission #N`. Planning is that skill's job. If it is small enough to fix directly, fix it with the user and close it as done.
+If the work shows the side mission is ready to build, suggest `/plan-change from issue #N`. Planning is that skill's job. If it is small enough to fix directly, fix it with the user and close it as done.
 
 ### List side missions
 
@@ -71,7 +71,11 @@ Always add the comment first and close afterwards: `gh issue close --comment` dr
 
 - **Done**: comment with the commit that solved it, then `gh issue close <n> --repo <r> --reason completed`.
 - **Rejected**: comment with the reason (if the user hasn't given one, ask for it: a rejection without a reason will be proposed again later), then `gh issue close <n> --repo <r> --reason "not planned"`.
-- **Planned**: add the plan to `## Plans` as `<plan folder> (branch <branch>)`, and comment naming it. Close with `--reason completed` only when plans linked to other issues (or to none) cover all of it; otherwise leave it open and say in the comment which part was planned, or, if it is the plan's own issue, that the PR's `Closes` line will close it.
+- **Planned**: record the plan (next section), and comment naming it. Close with `--reason completed` only when plans linked to other issues (or to none) cover all of it; otherwise leave it open and say in the comment which part was planned, or, if it is the plan's own issue, that the PR's `Closes` line will close it.
+
+### Record a plan on a side mission
+
+Add `- <plan folder> (branch <branch>): <the part it covers>` to `## Plans` (replacing "None yet."): re-read the body, then `gh issue edit <n> --repo <r> --body-file -`. This writes no comment; a caller that wants one (`plan-change` comments once at approval) writes it itself, and Close → Planned adds its own when it closes.
 
 ## Template
 

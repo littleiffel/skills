@@ -1,6 +1,6 @@
 ---
 change: Side missions as GitHub issues
-status: in-progress         # draft | todo | in-progress | done | cancelled
+status: done         # draft | todo | in-progress | done | cancelled
 created: 2026-12-01
 issue: littleiffel/skills#4
 ---

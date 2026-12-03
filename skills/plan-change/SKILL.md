@@ -31,7 +31,7 @@ Bugs, enhancements and ideas that come up while planning but aren't part of this
 ### 1. Gather context
 
 - Read the user's idea. List `agent-docs/plans/` to find the next number and to check whether this change already has a plan. If it does, this is a re-plan: see "Re-running on an existing plan".
-- List the open side-mission issues (the `side-mission` skill's List, keeping only open ones; its Repo check gives `<r>`). If the repo check fails, note "no side missions: <reason>" and keep planning. If one relates to this idea, read it (`gh issue view <n> --repo <r> --json title,body,labels,state,stateReason,comments`) and tell the user, so earlier analysis gets reused instead of redone. If the user asks to plan from a side mission ("plan from side mission #4"), that side mission is the starting point: its "What we know", "Options considered" and "Open questions" seed the grilling, and its rejected options stay rejected unless the user reopens them.
+- List the open side-mission issues (the `side-mission` skill's List, keeping only open ones; its Repo check gives `<r>`). If the repo check fails, note "no side missions: <reason>" and keep planning. If one relates to this idea, read it (`gh issue view <n> --repo <r> --json title,body,labels,state,stateReason,comments`) and tell the user, so earlier analysis gets reused instead of redone. If the user asks to plan from an issue (`/plan-change from issue #4`, or `owner/repo#4`, or an issue URL), that issue, side mission or not, is the starting point: read it as above, using the `owner/repo` of `owner/repo#4` or of the URL (a bare `#4` is in the repo of `origin`), and use its body and comments to seed the grilling. For a side-mission issue, its "What we know", "Options considered" and "Open questions" do this, and its rejected options stay rejected unless the user reopens them. When the user names no issue, the plan has none: don't ask for one.
 - Read the parts of `GLOSSARY.md` and `docs/adr/` that touch the change, if they exist, and use the glossary's terms in your questions and in the plan.
 - Explore the codebase enough to ground your questions: the modules the change touches, existing patterns it should follow, how tests are run, and what data the affected code reads and writes. For a broad sweep, use an Explore subagent so file dumps stay out of your context.
 - When the code being changed produces data, trace which entry points (scripts such as `*_wrapper.py`, command-line tools, DAGs) reach it, and which don't. Step 2 settles them into a regression check.
@@ -80,6 +80,8 @@ Stop when no open questions are left. Summarize the decisions in a short numbere
 
 Write `00-overview.md` and the stage files using the templates below. The overview starts with `status: draft` until the user approves it.
 
+Set the overview's `issue:` to the issue the plan starts from as `owner/repo#N` (resolve `#N` or a URL to that form), or to `none`.
+
 Then handle side missions by invoking the `side-mission` skill, which owns their format:
 - For each item the user agreed to park, have it create a side-mission issue from what was discussed, with the agreed `kind`, and link it from the overview's "Out (non-goals)" list as `owner/repo#N`. If parking stopped, write the item there as plain text with the reason, and repeat the drafted body in the hand-off.
 
@@ -109,11 +111,11 @@ If you can't launch subagents, do both reviews yourself one after the other, re-
 - Put the rest to the user as one more grilling round, in the same Q/➡️ format, with your recommended fix for each.
 - Update the files with the outcome and add an entry to the overview's review log. If a decision that has an ADR, or a term already in `GLOSSARY.md`, changes, update those too, through `domain-docs`.
 
-When the user approves, set the overview to `status: todo`. If the plan was built from a side mission, have `side-mission` record the plan in that issue's `## Plans`, and close it as planned if the plan covers all of it (its Close section has the rule).
+When the user approves, set the overview to `status: todo`. If this approval moves the overview from `draft` to `todo` and `issue:` isn't `none`, comment once on the plan's issue. Here `<r>` and `<n>` are the `owner/repo` and `N` of `issue:`, not the repo from `origin`: `gh issue comment <n> --repo <r> --body-file - <<'EOF'`, with the plan folder, the current branch (`git branch --show-current`, or "detached HEAD" if it is empty), "(local until pushed)" and the stage list. If that issue is a side mission (label `side-mission`), also have `side-mission` record the plan on it (its "Record a plan" section, passing `owner/repo#N`); it stays open, because the PR's `Closes` line closes it. Any other side mission this plan covers, fully or in part, goes through the `side-mission` skill's Planned rule. Approving a plan that is already `todo` or later (a re-plan) posts no comment on the plan's issue. If `gh` fails, the plan files are not affected: say so in the hand-off, with the comment text.
 
 ### 6. Hand off
 
-End with the plan folder path, the stage list with each stage's status and blockers, any side-mission issues created or updated, the glossary terms and ADRs written during planning, any parking or side-mission close that stopped, with its drafted text, and how to start implementing with the `implement-change` skill, one stage per run: `/implement-change 03-cloud-mask-v2` picks the next eligible stage, and `/implement-change 03-cloud-mask-v2 stage 02` builds a specific one.
+End with the plan folder path, the stage list with each stage's status and blockers, any side-mission issues created or updated, the glossary terms and ADRs written during planning, the linked issue, any parking, comment or side-mission close that stopped, with its drafted text, and how to start implementing with the `implement-change` skill, one stage per run: `/implement-change 03-cloud-mask-v2` picks the next eligible stage, and `/implement-change 03-cloud-mask-v2 stage 02` builds a specific one.
 
 Offer to commit the plan folder and the glossary and ADR changes before implementation starts. Uncommitted files exist only in the current checkout, so other worktrees, branches and sessions would not see the plan. Later, each stage's status change belongs in the same commit as that stage's code, so `status: done` and the code that made it true land together.
 
@@ -126,13 +128,14 @@ Offer to commit the plan folder and the glossary and ADR changes before implemen
 change: <Change name>
 status: draft        # draft | todo | in-progress | done | cancelled
 created: YYYY-MM-DD
+issue: owner/repo#N   # or none; a missing key counts as none (older plans)
 ---
 
 # <Change name>
 
 ## Goal
 Why this change exists and what it changes for its users. 2–4 sentences.
-If it comes from a side mission: Built from side mission owner/repo#N.
+If it comes from an issue: Built from owner/repo#N.
 
 ## Scope
 **In:** ...

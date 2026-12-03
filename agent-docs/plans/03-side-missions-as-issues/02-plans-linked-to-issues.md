@@ -1,5 +1,5 @@
 ---
-status: todo         # todo | in-progress | done | cancelled
+status: done         # todo | in-progress | done | cancelled
 blocked-by: [01]
 ---
 
@@ -23,12 +23,12 @@ A plan can be linked to one GitHub issue, which then shows the plan's approval a
 **`skills/side-mission/SKILL.md`:** the Resume section's suggestion becomes `/plan-change from issue #N`, and so do any example phrases in its description.
 
 ## Acceptance criteria
-- [ ] plan-change, implement-change and side-mission contain the changes above; the overview template has the `issue:` line.
-- [ ] Dry run A (plan from an issue). Setup: the implementer creates `[dry run] Add a --dry-run flag to clip.py` with labels `side-mission` and `enhancement`. Brief: a throwaway repo with `clip.py`; "plan from issue #<n>"; the plan has exactly one stage; approve the plan and accept the commit offer. Result: the overview has `issue: littleiffel/skills#<n>`; the issue has one comment naming the plan folder, the branch and "(local until pushed)"; its body's `## Plans` names the plan; the issue is still open.
-- [ ] Dry run B (stage commit comment). In dry run A's throwaway repo, implement that plan's one stage through to the commit. Result: the issue has a comment with the commit message, the short sha, the branch and "(local until pushed)"; the hand-off mentions `Closes littleiffel/skills#<n>`; the issue is still open.
-- [ ] Dry run C (no issue): planning a change without naming an issue gives `issue: none`, no question about an issue, and no `gh issue comment`, `gh issue edit` or `gh issue close`.
-- [ ] Cleanup as in the overview: no `[dry run]` issue is open or labelled `side-mission`; this worktree's `git log` and `git status` are unchanged.
-- [ ] The overview's text checks and description-length check pass.
+- [x] plan-change, implement-change and side-mission contain the changes above; the overview template has the `issue:` line.
+- [x] Dry run A (plan from an issue). Setup: the implementer creates `[dry run] Add a --dry-run flag to clip.py` with labels `side-mission` and `enhancement`. Brief: a throwaway repo with `clip.py`; "plan from issue #<n>"; the plan has exactly one stage; approve the plan and accept the commit offer. Result: the overview has `issue: littleiffel/skills#<n>`; the issue has one comment naming the plan folder, the branch and "(local until pushed)"; its body's `## Plans` names the plan; the issue is still open.
+- [x] Dry run B (stage commit comment). In dry run A's throwaway repo, implement that plan's one stage through to the commit. Result: the issue has a comment with the commit message, the short sha, the branch and "(local until pushed)"; the hand-off mentions `Closes littleiffel/skills#<n>`; the issue is still open.
+- [x] Dry run C (no issue): planning a change without naming an issue gives `issue: none`, no question about an issue, and no `gh issue comment`, `gh issue edit` or `gh issue close`.
+- [x] Cleanup as in the overview: no `[dry run]` issue is open or labelled `side-mission`; this worktree's `git log` and `git status` are unchanged.
+- [x] The overview's text checks and description-length check pass.
 
 ## How to verify
 - Dry runs A, B and C, following the overview's protocol. Check comments with `gh issue view <n> --repo littleiffel/skills --json body,state,comments`.
@@ -39,3 +39,19 @@ A plan can be linked to one GitHub issue, which then shows the plan's approval a
 - Dry run B's commit stays in the throwaway repo; nothing is pushed, so the branch named in the comment exists only there.
 - plan-change's description is near the 1024-byte limit; if a "from issue" phrase is added, shorten another example.
 - Untested: an `issue:` in another repo than `origin`, and a `gh` failure while commenting.
+
+## Deviations
+- Throwaway repos made with `git init` + `git symbolic-ref HEAD refs/heads/main` (why: git 2.25 has no `git init -b`; same as stage 01).
+- The plan-change reviewers and the implement-change reviewer were replaced by a one-pass self-review inside the dry runs (why: toy plans; keeps each dry run short).
+- `skills/side-mission/SKILL.md` gained a "Record a plan on a side mission" section and a rule that a caller-named `owner/repo#N` replaces `origin` for that issue (why: review findings M1 and M2: the approval comment must be the only one, and a cross-repo `issue:` must not edit an issue in `origin`'s repo). The stage only named the Resume suggestion for that file.
+- Dry runs A and B were run on #10 and, after the review fixes, rerun together on #11 (why: the fixes changed the approval and commit comment text). Dry run C was not rerun: its path (`issue: none`) was not touched by the fixes.
+
+## Result
+Verified 2026-12-03.
+- Dry run A (plan from issue; #10, rerun as #11): overview has `issue: littleiffel/skills#N`; exactly one comment on approval naming the plan folder, branch `main` and "(local until pushed)"; `## Plans` names the plan; issue still open. Pass.
+- Dry run B (stage commit; #10, rerun as #11): a comment with the commit message, short sha, branch and "(local until pushed)"; the hand-off says to put `Closes littleiffel/skills#N` in the PR body; issue still open. Pass.
+- Dry run C (no issue): `issue: none`, no question about an issue, no `gh issue comment`, `edit` or `close`; only the read-only repo check and list ran. Pass.
+- Cleanup: #10 and #11 lost `side-mission` and are closed as not planned; `gh issue list --repo littleiffel/skills --state open --search "dry run in:title"` returns nothing; this worktree's `git log` unchanged, `git status` shows only this stage's edits.
+- Text checks (`agent-docs/side-missions`, `improvements?`, independence check): no matches. Description lengths: 756, 721, 964, 612, 730 bytes (limit 1024).
+- Not exercised: an `issue:` in another repo than `origin`, a `gh` failure while commenting, a detached HEAD.
+- Review: 9 findings, none blocker. Fixed: cross-repo `issue:` and the "Record a plan" action (M1, M2), comment only on `draft` → `todo` (M3), `<r>`/`<n>` defined from `issue:` (m1), writing `issue:` in step 3 (m2), the missing-key wording and sha/branch commands with detached HEAD (m3, m4), other side missions the plan covers in part (m6). Raised with the user: security question before the new comments (m5), left as is: accepted risk, same exposure as a public branch or PR.
